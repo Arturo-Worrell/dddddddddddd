@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnóstico Worrell y Asociados</title>
+    <!-- Incluye Tailwind CSS para un diseño moderno y responsive -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilos personalizados para la aplicación */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Tailwind: bg-slate-50 */
+        }
+        .card-container {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border-radius: 0.75rem;
+            background-color: #e0f2fe; /* Tailwind: bg-sky-100 */
+            color: #0c4a6e; /* Tailwind: text-sky-900 */
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 1.5rem;
+            text-align: left;
+            min-height: 150px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 2px solid #38bdf8; /* Tailwind: border-sky-400 */
+            position: relative;
+        }
+        .card-container:hover {
+            transform: translateY(-5px);
+            box-shadow: 10px 15px -3px rgba(0, 0, 0, 0.1), 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .card-container.selected {
+            background-color: #dcfce7; /* Tailwind: bg-green-100 */
+            border-color: #22c55e; /* Tailwind: border-green-500 */
+        }
+        .icon {
+            font-size: 2.5rem;
+            margin-right: 1rem;
+        }
+        .meter-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        .meter-gauge {
+            width: 100%;
+            max-width: 400px;
+            height: 2.5rem;
+            border-radius: 9999px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            transition: background-color 0.5s ease-in-out;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+        /* Clases para el medidor basadas en el número de problemas */
+        .meter-gauge.excellent { background-color: #22c55e; /* Verde */ }
+        .meter-gauge.optimo { background-color: #84cc16; /* Verde lima */ }
+        .meter-gauge.preventivo { background-color: #facc15; /* Amarillo */ color: #3f3f46; /* Texto gris oscuro */ }
+        .meter-gauge.atencion { background-color: #fb923c; /* Naranja */ }
+        .meter-gauge.critico { background-color: #ea580c; /* Naranja oscuro */ }
+        .meter-gauge.alerta { background-color: #ef4444; /* Rojo */ }
+        .meter-gauge.emergencia { background-color: #b91c1c; /* Rojo oscuro */ }
+        
+        .card-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .analysis-display {
+            margin-top: 1.5rem;
+            background-color: #f0f9ff; /* Tailwind: bg-sky-50 */
+            border-left: 4px solid #0ea5e9; /* Tailwind: border-sky-500 */
+            border-radius: 0.5rem;
+            padding: 1.25rem;
+            display: none; /* Se oculta por defecto */
+        }
+        
+    </style>
+</head>
+<body class="p-8">
+    <div class="max-w-7xl mx-auto bg-white rounded-xl shadow-lg p-8">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-extrabold text-gray-800">Worrell y Asociados</h1>
+            <h2 class="text-2xl font-bold text-indigo-600 mt-2">Diagnóstico Legal para Propiedades Horizontales</h2>
+            <p class="mt-4 text-gray-600 max-w-2xl mx-auto">
+                Seleccione los problemas que su PH está enfrentando y haga clic en el botón de análisis para ver un análisis detallado.
+            </p>
+        </header>
+
+        <!-- Contenedores del diagnóstico (siempre visibles) -->
+        <div id="diagnostic-app">
+            <!-- Medidor de salud legal del PH -->
+            <div id="meter-container" class="meter-container">
+                <h3 class="text-xl font-bold text-gray-700 mb-2">Estado legal de su PH:</h3>
+                <div id="meter-gauge" class="meter-gauge excellent">
+                    Excelente
+                </div>
+                <div class="text-center mt-4">
+                    <p class="text-lg font-semibold text-gray-700">Problemas seleccionados: <span id="problems-count">0</span> de <span id="total-problems-count">0</span></p>
+                </div>
+            </div>
+
+            <!-- Botón de reinicio -->
+            <div class="flex justify-center my-8">
+                <button id="reset-button" class="px-6 py-3 bg-red-500 text-white font-bold rounded-full shadow-lg hover:bg-red-600 transition duration-300">
+                    Reiniciar Evaluación
+                </button>
+            </div>
+
+            <!-- Contenedor de las tarjetas de problemas -->
+            <main id="problems-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Las tarjetas de problemas se insertarán aquí con JavaScript -->
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // Array de objetos con las frases de problema y su análisis
+        const problemsData = [
+            // --- RIESGO ALTO (Más críticos) ---
+            { 
+                id: 6, icon: '🛑', problem: 'Preocupación por la responsabilidad legal de la Junta Directiva.',
+                analysis: 'Este es el problema más grave. Implica que los miembros de la Junta Directiva podrían enfrentar demandas personales, multas o incluso sanciones legales por acciones u omisiones. La falta de protección legal pone en riesgo directo a las personas que gestionan la comunidad.'
+            },
+            { 
+                id: 4, icon: '🧱', problem: 'Conflictos estructurales o legales sin respaldo profesional.',
+                analysis: 'Los conflictos estructurales representan un riesgo potencial para la seguridad de los residentes y la integridad del edificio. Sin apoyo legal, estos problemas pueden generar enormes costos, pleitos y responsabilidad civil o penal para la administración y el PH.'
+            },
+            { 
+                id: 2, icon: '🚫', problem: 'Vecinos molestos, obras no autorizadas o cuotas sin pagar.',
+                analysis: 'La morosidad en las cuotas es una amenaza directa a la estabilidad financiera del PH. Las obras no autorizadas pueden comprometer la estructura del edificio, mientras que los conflictos vecinales pueden escalar rápidamente, resultando en costosas acciones legales.'
+            },
+            { 
+                id: 7, icon: '💼', problem: 'Necesitan blindarse legalmente ante reclamos o incumplimientos.',
+                analysis: 'Este punto indica que el PH ya se encuentra en una situación de vulnerabilidad o anticipa problemas legales serios. No tener una estrategia de defensa o prevención legal puede llevar a pérdidas financieras y a una inestabilidad operativa significativa.'
+            },
+
+            // --- RIESGO MEDIO (Problemas sistémicos) ---
+            { 
+                id: 3, icon: '⚖️', problem: 'Falta de orden legal y apoyo adecuado.',
+                analysis: 'Este es un problema fundamental. La ausencia de un marco legal claro y soporte profesional crea un vacío donde cualquier conflicto puede salirse de control. Es el origen de muchos otros problemas más específicos.'
+            },
+            { 
+                id: 5, icon: '📉', problem: 'Administración con falta de reglas claras o respaldo legal.',
+                analysis: 'Una administración desorganizada y sin respaldo legal adecuado no puede gestionar eficientemente el PH. Esto lleva a la morosidad, la falta de mantenimiento y a quejas constantes, lo que debilita a la comunidad.'
+            },
+            { 
+                id: 9, icon: '🔧', problem: 'Quejas constantes y buscan una solución técnica y legal.',
+                analysis: 'El alto volumen de quejas es un síntoma de que los problemas no se están resolviendo. Muestra una falla en la comunicación y en los procedimientos internos, que si no se atienden, terminarán en acciones legales por parte de los residentes.'
+            },
+            { 
+                id: 1, icon: '🔍', problem: 'Problemas legales y no saben por dónde empezar.',
+                analysis: 'Este problema indica un estado de parálisis. El PH reconoce que tiene problemas legales, pero la falta de conocimiento o dirección les impide actuar. Esta inacción agrava los riesgos existentes.'
+            },
+
+            // --- RIESGO BAJO (Oportunidades de mejora) ---
+            { 
+                id: 8, icon: '📑', problem: 'Reglamento desactualizado y que no refleja la realidad del PH.',
+                analysis: 'Un reglamento desfasado no genera una crisis por sí mismo, pero es un instrumento ineficaz para resolver los problemas actuales. Su actualización es una acción preventiva clave para fortalecer la gobernanza del PH.'
+            },
+            { 
+                id: 10, icon: '📣', problem: 'Quieren una Junta Directiva más protegida y organizada.',
+                analysis: 'Esta no es una situación de crisis, sino un deseo proactivo de mejora. Es el menos grave de los problemas porque la Junta Directiva ya está consciente de la necesidad de organizarse mejor y busca soluciones, lo que la pone en un camino positivo.'
+            }
+        ];
+
+        // Elementos del DOM
+        const problemsGrid = document.getElementById('problems-grid');
+        const problemsCountElement = document.getElementById('problems-count');
+        const totalProblemsCountElement = document.getElementById('total-problems-count');
+        const meterGauge = document.getElementById('meter-gauge');
+        const resetButton = document.getElementById('reset-button');
+        
+        let selectedProblems = new Set();
+        const TOTAL_PROBLEMS = problemsData.length;
+
+        // Renderiza las tarjetas de problemas al cargar la página
+        renderCards();
+
+        /**
+         * Renderiza las tarjetas de problemas en el DOM.
+         */
+        function renderCards() {
+            problemsGrid.innerHTML = '';
+            totalProblemsCountElement.textContent = TOTAL_PROBLEMS;
+            
+            problemsData.forEach(cardData => {
+                const cardElement = document.createElement('div');
+                cardElement.className = 'card-container';
+                cardElement.dataset.id = cardData.id;
+                cardElement.innerHTML = `
+                    <div class="flex items-center mb-4">
+                        <span class="icon">${cardData.icon}</span>
+                        <p class="text-xl font-bold">${cardData.problem}</p>
+                    </div>
+                    <div class="card-actions">
+                        <button class="select-button px-4 py-2 bg-indigo-500 text-white font-semibold rounded-full hover:bg-indigo-600 transition duration-300" data-id="${cardData.id}">
+                            Seleccionar
+                        </button>
+                        <button class="view-analysis-button px-4 py-2 bg-sky-500 text-white font-semibold rounded-full hover:bg-sky-600 transition duration-300" data-id="${cardData.id}">
+                            Ver Análisis
+                        </button>
+                    </div>
+                    <!-- Contenedor para el análisis del problema, oculto por defecto -->
+                    <div class="analysis-display mt-4">
+                        <h4 class="text-xl font-bold text-sky-800 mb-2">Análisis Detallado</h4>
+                        <p class="analysis-text text-lg text-gray-700"></p>
+                        <p class="text-sm text-gray-500 mt-2 italic">Escrito por Abogado Arturo Worrell</p>
+                    </div>
+                `;
+                problemsGrid.appendChild(cardElement);
+            });
+
+            // Agrega los event listeners después de que las tarjetas han sido renderizadas
+            document.querySelectorAll('.select-button').forEach(button => {
+                button.addEventListener('click', toggleSelection);
+            });
+            document.querySelectorAll('.view-analysis-button').forEach(button => {
+                button.addEventListener('click', toggleAnalysisDisplay);
+            });
+            
+            updateDisplay();
+        }
+
+        /**
+         * Maneja la selección/deselección de un problema.
+         * @param {Event} event El evento de clic.
+         */
+        function toggleSelection(event) {
+            const button = event.currentTarget;
+            const problemId = parseInt(button.dataset.id);
+            const cardElement = button.closest('.card-container');
+            
+            if (selectedProblems.has(problemId)) {
+                selectedProblems.delete(problemId);
+                cardElement.classList.remove('selected');
+                button.textContent = 'Seleccionar';
+                button.classList.remove('bg-green-500', 'hover:bg-green-600');
+                button.classList.add('bg-indigo-500', 'hover:bg-indigo-600');
+            } else {
+                selectedProblems.add(problemId);
+                cardElement.classList.add('selected');
+                button.textContent = 'Seleccionado';
+                button.classList.remove('bg-indigo-500', 'hover:bg-indigo-600');
+                button.classList.add('bg-green-500', 'hover:bg-green-600');
+            }
+            
+            updateDisplay();
+        }
+        
+        /**
+         * Muestra u oculta el análisis del problema.
+         * @param {Event} event El evento de clic.
+         */
+        function toggleAnalysisDisplay(event) {
+            const button = event.currentTarget;
+            const problemId = parseInt(button.dataset.id);
+            const cardElement = button.closest('.card-container');
+            const analysisDisplay = cardElement.querySelector('.analysis-display');
+            const analysisTextElement = analysisDisplay.querySelector('.analysis-text');
+            
+            // Ocultar todos los análisis para mostrar solo el actual
+            document.querySelectorAll('.analysis-display').forEach(ad => {
+                if (ad !== analysisDisplay) {
+                    ad.style.display = 'none';
+                }
+            });
+
+            // Si el análisis ya estaba visible, lo oculta
+            if (analysisDisplay.style.display === 'block') {
+                analysisDisplay.style.display = 'none';
+            } else { // Si no, lo muestra y llena el contenido
+                const problem = problemsData.find(p => p.id === problemId);
+                if (problem) {
+                    analysisTextElement.textContent = problem.analysis;
+                    analysisDisplay.style.display = 'block';
+                }
+            }
+        }
+
+        /**
+         * Actualiza el contador y el medidor en la interfaz.
+         */
+        function updateDisplay() {
+            const count = selectedProblems.size;
+            problemsCountElement.textContent = count;
+            updateMeter(count);
+        }
+
+        /**
+         * Actualiza el medidor visual según el número de problemas seleccionados.
+         * @param {number} count El número de problemas seleccionados.
+         */
+        function updateMeter(count) {
+            meterGauge.textContent = '';
+            meterGauge.classList.remove('excellent', 'optimo', 'preventivo', 'atencion', 'critico', 'alerta', 'emergencia');
+
+            if (count === 0) {
+                meterGauge.textContent = 'Excelente';
+                meterGauge.classList.add('excellent');
+            } else if (count === 1) {
+                meterGauge.textContent = 'Óptimo';
+                meterGauge.classList.add('optimo');
+            } else if (count === 2) {
+                meterGauge.textContent = 'Preventivo';
+                meterGauge.classList.add('preventivo');
+            } else if (count >= 3 && count <= 4) {
+                meterGauge.textContent = 'Atención';
+                meterGauge.classList.add('atencion');
+            } else if (count >= 5 && count <= 6) {
+                meterGauge.textContent = 'Crítico';
+                meterGauge.classList.add('critico');
+            } else if (count >= 7 && count <= 8) {
+                meterGauge.textContent = 'Alerta';
+                meterGauge.classList.add('alerta');
+            } else {
+                meterGauge.textContent = 'Emergencia Legal';
+                meterGauge.classList.add('emergencia');
+            }
+        }
+        
+        /**
+         * Reinicia la evaluación, deseleccionando todos los problemas y ocultando el análisis.
+         */
+        function resetEvaluation() {
+            selectedProblems.clear();
+            document.querySelectorAll('.card-container').forEach(card => {
+                card.classList.remove('selected');
+            });
+            document.querySelectorAll('.select-button').forEach(button => {
+                button.textContent = 'Seleccionar';
+                button.classList.remove('bg-green-500', 'hover:bg-green-600');
+                button.classList.add('bg-indigo-500', 'hover:bg-indigo-600');
+            });
+            document.querySelectorAll('.analysis-display').forEach(analysisDisplay => {
+                analysisDisplay.style.display = 'none';
+            });
+            updateDisplay();
+        }
+
+        // Event listener para el botón de reinicio
+        resetButton.addEventListener('click', resetEvaluation);
+    </script>
+</body>
+</html>
